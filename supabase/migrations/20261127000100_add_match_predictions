@@ -1,0 +1,13 @@
+
+-- Ajouter les données de prédiction automatique
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS prediction_data jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- Ajouter l'indice de confiance
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS confidence integer;
+
+-- Vérifier que la confiance est comprise entre 0 et 100
+ALTER TABLE matches
+ADD CONSTRAINT matches_confidence_range
+CHECK (confidence IS NULL OR (confidence >= 0 AND confidence <= 100));

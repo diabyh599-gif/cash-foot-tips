@@ -1,0 +1,128 @@
+
+-- =========================================================
+-- PRO PREDICTION SPORT
+-- Ajout des données nécessaires aux prédictions automatiques
+-- =========================================================
+
+-- 1. Identifiants API-Football
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS api_fixture_id bigint,
+ADD COLUMN IF NOT EXISTS home_team_api_id bigint,
+ADD COLUMN IF NOT EXISTS away_team_api_id bigint;
+
+-- 2. Probabilités du résultat 1X2 (en pourcentage)
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS probability_home numeric(5,2),
+ADD COLUMN IF NOT EXISTS probability_draw numeric(5,2),
+ADD COLUMN IF NOT EXISTS probability_away numeric(5,2);
+
+-- 3. Probabilités des marchés de buts
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS probability_over_2_5 numeric(5,2),
+ADD COLUMN IF NOT EXISTS probability_under_2_5 numeric(5,2),
+ADD COLUMN IF NOT EXISTS probability_btts_yes numeric(5,2),
+ADD COLUMN IF NOT EXISTS probability_btts_no numeric(5,2);
+
+-- 4. Résultat estimé et niveau de confiance
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS predicted_score text,
+ADD COLUMN IF NOT EXISTS confidence numeric(5,2);
+
+-- 5. Données statistiques utilisées par l'algorithme
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS analysis_data jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- 6. Informations sur l'analyse
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS prediction_source text DEFAULT 'api-football',
+ADD COLUMN IF NOT EXISTS algorithm_version text,
+ADD COLUMN IF NOT EXISTS analyzed_at timestamptz;
+
+-- 7. Vérification des probabilités et de la confiance
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_probability_home_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_probability_home_range
+    CHECK (probability_home IS NULL OR probability_home BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_probability_draw_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_probability_draw_range
+    CHECK (probability_draw IS NULL OR probability_draw BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_probability_away_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_probability_away_range
+    CHECK (probability_away IS NULL OR probability_away BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_confidence_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_confidence_range
+    CHECK (confidence IS NULL OR confidence BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_over_2_5_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_over_2_5_range
+    CHECK (probability_over_2_5 IS NULL OR probability_over_2_5 BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_under_2_5_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_under_2_5_range
+    CHECK (probability_under_2_5 IS NULL OR probability_under_2_5 BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_btts_yes_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_btts_yes_range
+    CHECK (probability_btts_yes IS NULL OR probability_btts_yes BETWEEN 0 AND 100);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'matches_btts_no_range'
+  ) THEN
+    ALTER TABLE matches
+    ADD CONSTRAINT matches_btts_no_range
+    CHECK (probability_btts_no IS NULL OR probability_btts_no BETWEEN 0 AND 100);
+  END IF;
+END $$;
+
+-- 8. Index pour retrouver rapidement les matchs importés
+CREATE UNIQUE INDEX IF NOT EXISTS idx_matches_api_fixture_id
+ON matches (api_fixture_id)
+WHERE api_fixture_id IS NOT NULL;
+
+-- 9. Index pour retrouver les matchs analysés
+CREATE INDEX IF NOT EXISTS idx_matches_analyzed_at
+ON matches (analyzed_at);
+
+-- =========================================================
+-- FIN DE LA MIGRATION
+-- =========================================================

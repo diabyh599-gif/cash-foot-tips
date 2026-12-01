@@ -1,0 +1,13 @@
+{
+  "projectId": "73207898",
+  "functions": {
+    "api-football": {
+      "hasChanged": false,
+      "hash": "a16af92e355d1a2ca0e2d4b6f0f4cb25b68773afa396f5aa8eba0eaf397423c6"
+    },
+    "auto-results": {
+      "hasChanged": false,
+      "hash": "7f2423e28390740392a09d076917c9b9e629d620b945b7945aaf5c2b02dab812"
+    }
+  }
+}
