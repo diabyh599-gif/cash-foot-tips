@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
-  base: '/mon-projet-bolt/',
+  base: '/cash-foot-tips/',
   plugins: [react()],
   resolve: {
     alias: {
